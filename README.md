@@ -61,3 +61,7 @@ src/
 - Relays can't read messages, but can see metadata such as your IP and timing. Participants can see each other's IP addresses.
 - Captions use the browser's speech service, which may send audio to the browser vendor.
 - Dependencies (`nostr-tools`) load from `esm.sh` at runtime.
+
+## License
+
+[MIT](LICENSE)
