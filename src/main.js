@@ -257,7 +257,8 @@ $('invite').onclick = $('lcopy').onclick = copyLink;
 $('leave').onclick = leave;
 $('join').onclick = join;
 $('name').value ||= localStorage.name || '';
-$('name').onkeydown = e => e.key === 'Enter' && join();
+// Braces matter: returning false from an on* handler cancels the keystroke.
+$('name').onkeydown = e => { if (e.key === 'Enter') join(); };
 addEventListener('keydown', e => {
   if (e.key === 'Escape') $('reactions').hidden = $('more').hidden = true;
   if (!joined || !(e.ctrlKey || e.metaKey) || !['d', 'e'].includes(e.key)) return;
