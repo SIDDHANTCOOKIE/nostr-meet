@@ -147,14 +147,20 @@ function announce(text) {
   addChat(state.name, text);
 }
 
+function showRecording(active) {
+  const label = active ? 'Stop recording' : 'Start recording';
+  $('rec').classList.toggle('off', active);
+  $('rec').title = label;
+  $('rec').setAttribute('aria-label', label);
+}
+
 function toggleRecording() {
   if (isRecording()) return stopRecording();
   startRecording(
     () => [media.local, ...[...peers.values()].map(p => p.stream)],
-    () => { $('reclabel').textContent = 'Start recording'; announce('Stopped recording'); },
+    () => { showRecording(false); announce('Stopped recording'); },
   );
-  $('reclabel').textContent = 'Stop recording';
-  $('more').hidden = true;
+  showRecording(true);
   announce('Started recording this meeting');
 }
 

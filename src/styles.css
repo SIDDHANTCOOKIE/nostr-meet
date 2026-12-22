@@ -98,3 +98,7 @@ h2 { font-size: 14px; font-weight: 600; }
   #side { position: fixed; inset: 0; width: auto; z-index: 4; background: var(--bg); border: 0; }
   .popover, #captions { bottom: 120px; }
 }
+@media (max-width: 420px) {
+  .ctl { width: 34px; height: 34px; }
+  .ctl.leave { width: 40px; }
+}
