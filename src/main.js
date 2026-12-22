@@ -1,6 +1,6 @@
 // App wiring: lobby, room, controls and incoming messages.
-import { HELLO_INTERVAL, PEER_TIMEOUT } from './config.js';
-import { me, roomId, send, subscribe } from './signaling.js';
+import { HELLO_INTERVAL, QUIET_TIMEOUT, PEER_TIMEOUT } from './config.js';
+import { me, roomId, send, seal, publishNow, trackRelays, subscribe } from './signaling.js';
 import { media, audioTrack, cameraTrack, videoTrack, openDevices, replaceDevice, stopAll } from './media.js';
 import { peers, maybeOffer, answer, accept, replaceTrack } from './peers.js';
 import { $, mountIcons, toast, float, layout, renderTile, setTileStream, removeTile } from './ui.js';
@@ -9,11 +9,21 @@ import { startRecording, stopRecording, isRecording } from './features/recorder.
 
 const state = { name: '', mic: true, cam: true, hand: false, screen: false };
 const chatLog = [];
+const gone = new Set();
+
+// Identifies this tab across refreshes, so the old entry is replaced at once.
+// Removed while open, so a duplicated tab doesn't inherit it.
+const client = sessionStorage.client || crypto.randomUUID();
+sessionStorage.removeItem('client');
+
+// The goodbye is signed ahead of time: a closing page can't wait for encryption.
+let goodbye = null;
+const prepareGoodbye = async () => { trackRelays(); goodbye = await seal({ type: 'bye' }); };
 let joined = false, panel = null, captionSent = 0;
 
 const selfStream = () => new MediaStream(videoTrack() ? [videoTrack()] : []);
 const onTrack = peer => setTileStream(peer.id, peer.stream);
-const hello = () => joined && send({ type: 'hello', state });
+const hello = () => joined && send({ type: 'hello', state, client });
 
 // ---------- rendering ----------
 function paint() {
@@ -75,7 +85,8 @@ function drop(id) {
 
 function receive(id, message) {
   if (!joined) return;
-  if (message.type === 'bye') return drop(id);
+  if (gone.has(id)) return;
+  if (message.type === 'bye') { gone.add(id); return drop(id); }
   let peer = peers.get(id);
   if (!peer) {
     peer = { id, stream: new MediaStream(), state: { name: 'Guest' }, seen: Date.now() };
@@ -89,6 +100,9 @@ function receive(id, message) {
   switch (message.type) {
     case 'hello':
       peer.state = message.state;
+      peer.client = message.client;
+      for (const other of [...peers.values()])
+        if (other !== peer && peer.client && other.client === peer.client) { gone.add(other.id); peer.announced = true; drop(other.id); }
       if (!peer.announced) { peer.announced = true; toast(`${peer.state.name} joined`); }
       renderTile(id, peer.state);
       renderPanel();
@@ -197,11 +211,15 @@ function join() {
   renderTile(me, state, { self: true, stream: selfStream() });
   paint();
   subscribe(receive);
+  prepareGoodbye();
   setTimeout(hello, 800);
   setInterval(() => {
     hello();
-    for (const p of peers.values())
-      if (Date.now() - p.seen > PEER_TIMEOUT && p.pc?.connectionState !== 'connected') drop(p.id);
+    prepareGoodbye(); // relays reject stale ephemeral events
+    for (const p of [...peers.values()]) {
+      const quiet = Date.now() - p.seen;
+      if (quiet > PEER_TIMEOUT || (quiet > QUIET_TIMEOUT && p.pc?.connectionState !== 'connected')) drop(p.id);
+    }
   }, HELLO_INTERVAL);
 }
 
@@ -271,7 +289,12 @@ addEventListener('keydown', e => {
   e.preventDefault();
   toggle(e.key === 'd' ? 'mic' : 'cam');
 });
-addEventListener('pagehide', () => joined && send({ type: 'bye' }));
+addEventListener('pagehide', () => {
+  sessionStorage.client = client;
+  if (joined && goodbye) publishNow(goodbye);
+});
+// A page restored from the back/forward cache has already said goodbye.
+addEventListener('pageshow', e => e.persisted && location.reload());
 
 await openDevices();
 state.mic = !!audioTrack();

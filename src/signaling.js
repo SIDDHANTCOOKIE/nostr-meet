@@ -18,14 +18,25 @@ const sk = generateSecretKey();
 export const me = getPublicKey(sk);
 const pool = new SimplePool();
 
-export async function send(message) {
+// Builds a signed, encrypted event without sending it.
+export async function seal(message) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, enc.encode(JSON.stringify(message))));
   let bin = '';
   for (const b of [...iv, ...data]) bin += String.fromCharCode(b);
-  const event = finalizeEvent({ kind: EVENT_KIND, created_at: Math.floor(Date.now() / 1000), tags: [['t', roomId]], content: btoa(bin) }, sk);
-  pool.publish(RELAYS, event).forEach(p => p.catch(() => {}));
+  return finalizeEvent({ kind: EVENT_KIND, created_at: Math.floor(Date.now() / 1000), tags: [['t', roomId]], content: btoa(bin) }, sk);
 }
+
+export const publish = event => pool.publish(RELAYS, event).forEach(p => p.catch(() => {}));
+export const send = async message => publish(await seal(message));
+
+// A closing page gets no time for the pool's promises, so write to open sockets directly.
+const open = new Set();
+export function publishNow(event) {
+  const frame = JSON.stringify(['EVENT', event]);
+  for (const relay of open) if (relay.ws?.readyState === WebSocket.OPEN) relay.ws.send(frame);
+}
+export const trackRelays = () => RELAYS.forEach(url => pool.ensureRelay(url).then(r => open.add(r)).catch(() => {}));
 
 export function subscribe(onMessage) {
   pool.subscribeMany(RELAYS, [{ kinds: [EVENT_KIND], '#t': [roomId] }], {
