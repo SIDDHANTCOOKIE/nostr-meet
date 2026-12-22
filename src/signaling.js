@@ -4,7 +4,8 @@ import { SimplePool } from 'https://esm.sh/nostr-tools@2.10.4/pool';
 import { RELAYS, EVENT_KIND } from './config.js';
 
 // The room secret lives in the URL fragment, which is never sent to a server.
-if (location.hash.length < 10) location.hash = crypto.randomUUID().replaceAll('-', '');
+// replaceState adds the secret without firing hashchange, which would reload the page.
+if (location.hash.length < 10) history.replaceState(null, '', '#' + crypto.randomUUID().replaceAll('-', ''));
 const secret = location.hash.slice(1);
 window.addEventListener('hashchange', () => location.reload());
 

@@ -256,7 +256,7 @@ $('chatform').onsubmit = e => {
 $('invite').onclick = $('lcopy').onclick = copyLink;
 $('leave').onclick = leave;
 $('join').onclick = join;
-$('name').value = localStorage.name || '';
+$('name').value ||= localStorage.name || '';
 $('name').onkeydown = e => e.key === 'Enter' && join();
 addEventListener('keydown', e => {
   if (e.key === 'Escape') $('reactions').hidden = $('more').hidden = true;
