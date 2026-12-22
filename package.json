@@ -1,0 +1,7 @@
+{
+  "name": "nostr-meet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Peer-to-peer video meetings signaled over Nostr",
+  "scripts": { "dev": "npx serve ." }
+}

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="Peer-to-peer video meetings signaled over Nostr. No accounts.">
+  <meta name="theme-color" content="#0b0d12">
+  <title>Nostr Meet</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+  <main id="lobby">
+    <header class="brand"><img src="/assets/favicon.svg" alt="" width="32" height="32"> Nostr Meet</header>
+    <div class="lobby-grid">
+      <div class="preview" id="previewbox">
+        <video id="preview" autoplay muted playsinline></video>
+        <div class="preview-off">Camera is off</div>
+        <div class="preview-controls">
+          <button class="round" id="lmic" data-icon="mic" aria-label="Toggle microphone"></button>
+          <button class="round" id="lcam" data-icon="cam" aria-label="Toggle camera"></button>
+        </div>
+      </div>
+      <div class="join-card">
+        <h1>Ready to join?</h1>
+        <p>No account, no install. Just your name.</p>
+        <input id="name" placeholder="Your name" maxlength="30" autocomplete="name" aria-label="Your name">
+        <button id="join" class="primary">Join meeting</button>
+        <button id="lcopy" class="ghost" data-icon="link">Copy invite link</button>
+        <small>Best with up to 6 people.</small>
+      </div>
+    </div>
+  </main>
+
+  <div id="room" hidden>
+    <div id="stage">
+      <div id="grid"></div>
+      <aside id="side" hidden>
+        <div class="side-head"><h2 id="sidetitle"></h2><button class="ghost close" id="closeside" data-icon="close" aria-label="Close panel"></button></div>
+        <div id="list"></div>
+        <form id="chatform">
+          <input id="msg" placeholder="Send a message" maxlength="1000" autocomplete="off" aria-label="Message">
+          <button class="round primary" data-icon="send" aria-label="Send"></button>
+        </form>
+      </aside>
+    </div>
+    <footer id="bar">
+      <div class="bar-info"><span id="clock"></span><span id="code"></span></div>
+      <div class="bar-main">
+        <button class="round" id="mic" data-icon="mic" title="Microphone (Ctrl+D)"></button>
+        <button class="round" id="cam" data-icon="cam" title="Camera (Ctrl+E)"></button>
+        <button class="round" id="share" data-icon="screen" title="Present screen"></button>
+        <button class="round" id="hand" data-icon="hand" title="Raise hand"></button>
+        <button class="round" id="reactbtn" data-icon="smile" title="Reactions"></button>
+        <button class="round" id="cc" data-icon="cc" title="Live captions"></button>
+        <button class="round" id="rec" data-icon="record" title="Record"></button>
+        <button class="round" id="settings" data-icon="settings" title="Devices"></button>
+        <button class="round leave" id="leave" data-icon="leave" title="Leave call"></button>
+      </div>
+      <div class="bar-side">
+        <button class="round ghost" id="invite" data-icon="link" title="Copy invite link"></button>
+        <button class="round ghost" id="people" data-icon="people" title="People"><span class="badge" id="count">1</span></button>
+        <button class="round ghost" id="chat" data-icon="chat" title="Chat"></button>
+      </div>
+    </footer>
+  </div>
+
+  <div id="reactions" class="popover" hidden>
+    <button data-react="👍">👍</button><button data-react="❤️">❤️</button><button data-react="😂">😂</button><button data-react="👏">👏</button><button data-react="🎉">🎉</button><button data-react="😮">😮</button>
+  </div>
+  <div id="devices" class="popover" hidden>
+    <label>Microphone <select id="selmic"></select></label>
+    <label>Camera <select id="selcam"></select></label>
+  </div>
+  <div id="captions" hidden></div>
+  <div id="float"></div>
+  <div id="toasts" role="status"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
