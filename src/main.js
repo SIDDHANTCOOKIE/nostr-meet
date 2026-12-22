@@ -4,12 +4,12 @@ import { me, roomId, send, subscribe } from './signaling.js';
 import { media, audioTrack, cameraTrack, videoTrack, openDevices, replaceDevice, stopAll } from './media.js';
 import { peers, maybeOffer, answer, accept, replaceTrack } from './peers.js';
 import { $, mountIcons, toast, float, layout, renderTile, setTileStream, removeTile } from './ui.js';
-import { toggleCaptions, showCaption } from './features/captions.js';
+import { toggleCaptions, showCaption, setCaptionLanguage } from './features/captions.js';
 import { startRecording, stopRecording, isRecording } from './features/recorder.js';
 
 const state = { name: '', mic: true, cam: true, hand: false, screen: false };
 const chatLog = [];
-let joined = false, panel = null;
+let joined = false, panel = null, captionSent = 0;
 
 const selfStream = () => new MediaStream(videoTrack() ? [videoTrack()] : []);
 const onTrack = peer => setTileStream(peer.id, peer.stream);
@@ -151,21 +151,22 @@ function toggleRecording() {
   if (isRecording()) return stopRecording();
   startRecording(
     () => [media.local, ...[...peers.values()].map(p => p.stream)],
-    () => { $('rec').classList.remove('off'); announce('Stopped recording'); },
+    () => { $('reclabel').textContent = 'Start recording'; announce('Stopped recording'); },
   );
-  $('rec').classList.add('off');
+  $('reclabel').textContent = 'Stop recording';
+  $('more').hidden = true;
   announce('Started recording this meeting');
 }
 
 function togglePopover(id) {
   const open = $(id).hidden;
-  $('reactions').hidden = $('devices').hidden = true;
+  $('reactions').hidden = $('more').hidden = true;
   $(id).hidden = !open;
   return open;
 }
 
 async function openSettings() {
-  if (!togglePopover('devices')) return;
+  if (!togglePopover('more')) return;
   const devices = await navigator.mediaDevices.enumerateDevices();
   for (const [select, kind, current] of [['selmic', 'audioinput', audioTrack()], ['selcam', 'videoinput', cameraTrack()]]) {
     $(select).replaceChildren(...devices.filter(d => d.kind === kind).map((d, i) => new Option(d.label || `Device ${i + 1}`, d.deviceId)));
@@ -229,13 +230,17 @@ document.querySelectorAll('[data-react]').forEach(button => button.onclick = () 
   float(`${button.dataset.react} ${state.name}`);
   $('reactions').hidden = true;
 });
-$('cc').onclick = () => toggleCaptions(text => {
+$('cc').onclick = () => toggleCaptions((text, final) => {
   if (!state.mic) return;
-  send({ type: 'caption', text });
+  const now = Date.now();
+  // Partial results update your own screen at once; relays get at most one a second.
+  if (final || now - captionSent > 1000) { captionSent = now; send({ type: 'caption', text }); }
   showCaption(state.name, text);
 });
 $('rec').onclick = toggleRecording;
-$('settings').onclick = openSettings;
+$('morebtn').onclick = openSettings;
+$('cclang').value = localStorage.cclang || 'hinglish';
+$('cclang').onchange = e => { localStorage.cclang = e.target.value; setCaptionLanguage(); };
 $('selmic').onchange = e => switchDevice('audio', e.target.value);
 $('selcam').onchange = e => switchDevice('video', e.target.value);
 $('chat').onclick = () => openPanel('chat');
@@ -254,7 +259,7 @@ $('join').onclick = join;
 $('name').value = localStorage.name || '';
 $('name').onkeydown = e => e.key === 'Enter' && join();
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') $('reactions').hidden = $('devices').hidden = true;
+  if (e.key === 'Escape') $('reactions').hidden = $('more').hidden = true;
   if (!joined || !(e.ctrlKey || e.metaKey) || !['d', 'e'].includes(e.key)) return;
   e.preventDefault();
   toggle(e.key === 'd' ? 'mic' : 'cam');

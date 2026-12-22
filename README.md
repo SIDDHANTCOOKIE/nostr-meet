@@ -10,7 +10,7 @@ Video meetings in the browser with no accounts and no backend. Nostr relays conn
 - Video, audio, screen sharing and device switching
 - Encrypted chat, emoji reactions, raise hand, people list
 - Click a tile to pin it, double-click for picture-in-picture
-- Live captions (Chrome and Edge)
+- Live captions (Chrome and Edge) in Hinglish, English or Hindi
 - Local recording, downloaded to your device
 - Shortcuts: `Ctrl/Cmd+D` microphone, `Ctrl/Cmd+E` camera
 
@@ -50,6 +50,7 @@ src/
   styles.css
   features/
     captions.js
+    romanize.js
     recorder.js
 ```
 

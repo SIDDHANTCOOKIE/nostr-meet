@@ -2,6 +2,8 @@
 export const $ = id => document.getElementById(id);
 
 const PATHS = {
+  more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
+  micoff: '<path d="M4 4l16 16M9 9v2a3 3 0 0 0 5 2M15 10V6a3 3 0 0 0-6-.5M5 11a7 7 0 0 0 11 5.7M19 11a7 7 0 0 1-.5 2.5M12 18v3"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   cam: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3"/>',
   screen: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 14V8m-3 3l3-3 3 3"/>',
@@ -18,9 +20,11 @@ const PATHS = {
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
 };
 
+const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${PATHS[name]}</svg>`;
+
 export function mountIcons() {
   for (const el of document.querySelectorAll('[data-icon]'))
-    el.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${PATHS[el.dataset.icon]}</svg>`);
+    el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon));
 }
 
 export function toast(text) {
@@ -64,7 +68,6 @@ export function renderTile(id, state, { self = false, stream } = {}) {
     if (stream) video.srcObject = stream;
     const avatar = document.createElement('div');
     avatar.className = 'av';
-    avatar.style.background = `hsl(${parseInt(id.slice(0, 4), 16) % 360} 55% 45%)`;
     const label = document.createElement('div');
     label.className = 'label';
     tile.append(video, avatar, label);
@@ -77,7 +80,12 @@ export function renderTile(id, state, { self = false, stream } = {}) {
   tile.classList.toggle('screen', !!state.screen);
   tile.classList.toggle('hand', !!state.hand);
   tile.querySelector('.av').textContent = [...(state.name || '?')][0].toUpperCase();
-  tile.querySelector('.label').textContent = `${state.hand ? '✋ ' : ''}${state.mic ? '' : '🔇 '}${state.name}${self ? ' (You)' : ''}`;
+  const name = document.createElement('span');
+  name.textContent = state.name + (self ? ' (You)' : '');
+  const label = tile.querySelector('.label');
+  label.replaceChildren(name);
+  if (!state.mic) label.insertAdjacentHTML('afterbegin', icon('micoff'));
+  if (state.hand) label.insertAdjacentHTML('afterbegin', icon('hand').replace('<svg', '<svg class="raised"'));
 }
 
 export function setTileStream(id, stream) {
